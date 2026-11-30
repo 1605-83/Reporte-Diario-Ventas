@@ -58,6 +58,15 @@ button.mini{font:inherit;font-size:.78rem;margin-left:8px;padding:4px 10px;borde
 .vac{color:var(--ink2);font-style:italic}
 .pie{font-size:.78rem;color:var(--ink2);margin:14px 4px}
 @media (max-width:640px){.head{padding:14px}.head h1{font-size:1.15rem}.kpi{padding:12px 14px}.kpi .v{font-size:1.3rem}td,th{padding:7px 8px}}
+/* cuadro de descuentos Ilolay */
+#tDesc{font-size:.84rem}
+#tDesc th{cursor:default;white-space:normal;text-align:center;vertical-align:bottom;font-size:.72rem;padding:7px 5px;line-height:1.2;min-width:62px}
+#tDesc th small{display:block;color:#FFE14D;font-size:.72rem;margin-top:2px}
+#tDesc th.vd{text-align:left;min-width:150px}
+#tDesc td{padding:5px 6px;text-align:center}#tDesc td.vd{text-align:left}
+#tDesc td.tot{font-weight:900;color:#0B5CAD;background:#EEF5FD}
+#tDesc td.z{color:#C3C7CE}
+#tDesc tfoot td{background:#111318;color:#fff;font-weight:700}#tDesc tfoot td.tot{background:#0B5CAD;color:#fff}
 </style>
 </head>
 <body>
@@ -83,6 +92,10 @@ button.mini{font:inherit;font-size:.78rem;margin-left:8px;padding:4px 10px;borde
   <h2>Por vendedor <small>tocá un vendedor para ver sus clientes no compradores, por día de visita</small> <button class="mini" id="abrir" type="button">Abrir todos</button><button class="mini" id="cerrar" type="button">Cerrar todos</button></h2>
   <div class="tw"><table id="tVend"><thead><tr><th style="width:28px"></th><th data-k="v">Vendedor</th><th class="r" data-k="base">Cartera</th><th class="r" data-k="si">Compraron</th><th class="c" data-k="nc">No compraron</th><th class="r" data-k="cob">Cobertura</th></tr></thead><tbody></tbody></table></div>
   <p class="pie" id="pie"></p>
+
+  <h2 style="color:#0B5CAD">Descuentos Ilolay ofrecidos <small id="dSub"></small></h2>
+  <div class="tw"><table id="tDesc"></table></div>
+  <p class="pie" id="dPie"></p>
 </div>
 <script>
 // Clientes no compradores de Ilolay y Georgalos de noviembre 2026 por vendedor (pedido de Bruno, 30/11/2026)
@@ -116,9 +129,12 @@ function parseCSV(t){
 // solo los renglones de Ilolay y Georgalos
 function leer(txt){
   const R=parseCSV(txt).filter(r=>r.length>5); if(!R.length) return []; const H=R.shift().map(h=>h.trim()); const ix=n=>H.indexOf(n);
-  const I={cli:ix('Cliente'),fc:ix('FechaComprobante'),nro:ix('NroComprobante'),cant:ix('CantBase'),cv:ix('CodVendedor'),prov:ix('Proveedor'),car:ix('FechaCarga')};
+  const I={cli:ix('Cliente'),fc:ix('FechaComprobante'),nro:ix('NroComprobante'),cant:ix('CantBase'),cv:ix('CodVendedor'),prov:ix('Proveedor'),car:ix('FechaCarga'),art:ix('Articulo'),imp:ix('ImporteItem'),tipo:ix('TipoDeVenta')};
   const out=[]; for(const r of R){ const g=PROV[String(r[I.prov]||'').trim().toUpperCase()]; if(!g) continue; const v=parseInt(r[I.cv],10); if(isNaN(v)) continue;
-    out.push({g, v, cli:String(r[I.cli]).trim(), f:iso(r[I.fc]), car:iso(r[I.car]), nro:String(r[I.nro]||'').trim(), u:num(r[I.cant])}); }
+    const x={g, v, cli:String(r[I.cli]).trim(), f:iso(r[I.fc]), car:iso(r[I.car]), nro:String(r[I.nro]||'').trim(), u:num(r[I.cant])};
+    // para el cuadro de descuentos Ilolay: articulo y precio por unidad con IVA (solo ventas)
+    if(g==='IL' && String(r[I.tipo]||'').trim()==='Venta' && x.u>0){ x.art=String(r[I.art]||'').trim().toUpperCase(); x.pu=num(r[I.imp])/x.u; }
+    out.push(x); }
   return out;
 }
 // como la cobertura del Reporte diario: compró si sus unidades netas de la empresa en el mes suman 1 o mas
@@ -163,7 +179,42 @@ function dibujar(){
     return `<tr class="vrow${ab?' ab':''}" data-v="${o.v}" tabindex="0"><td class="chev"><span>▶</span></td><td><b><span class="cod">${o.v}</span>${esc(nomV(o.v))}</b></td><td class="r">${nf(o.base)}</td><td class="r"><b>${nf(o.si)}</b></td><td class="c">${nc(o.nc,o.base)}</td><td class="r">${nf(o.cob*100,1)}%</td></tr>`
       +(ab?`<tr class="det"><td colspan="6"><div>${detalle(o)}</div></td></tr>`:''); }).join('')
     || '<tr><td colspan="6" class="vac">Sin vendedores.</td></tr>';
+  dibujarDesc(fv);
   [...$('tVend').tHead.rows[0].cells].forEach(th=>{ const kk=th.dataset.k; if(!kk) return; th.textContent=th.textContent.replace(/ [▲▼]$/,'')+(kk===ORDEN.k?(ORDEN.dir>0?' ▲':' ▼'):''); });
+}
+// descuentos Ilolay (pedido de Bruno, 30/11/2026): por vendedor, a cuantos clientes se les vendio cada producto con
+// ese descuento o mas. Precio de lista por unidad con IVA: Lista 1 de Ilolay (tablero Listas de precios, se actualiza solo)
+const DESC=[['CREMA DOBLE X 200ML. ILOLAY','Crema doble 200 ml',1.7],['DULCE DE LECHE CLÁSICO X 400G. ILOLAY','Dulce de leche 400 g',5],
+  ['QUESO ILOLAY CREM CLASICO (NUEVO) 290gr','Queso crem. clásico',4],['QUESO ILOLAY CREM BALANCE 290GR','Queso crem. balance',4],
+  ['YOGUR NATURAL PD x 350 ILOLAY','Yogur natural 350',4],['MANTECA S/SAL Y S/VITAMINAS X 200G. ILOLAY','Manteca 200 g',2.2],
+  ['POSTRE VAIN. C/CONFITES X 110G. ILOLAY','Postre c/confites',16.4],['YOG.FIRME ENT. FRUT. POTE X 190G. ILOLAY','Yog. firme frut. 190',14],
+  ['YOG.FIRME ENT. VAIN. POTE X 190G. ILOLAY','Yog. firme vain. 190',14],['YOG. C/ CEREAL. ENT. POTE X 165G. ILOLAY','Yog. c/cereal 165',1.7],
+  ['DISPLAY 20 QUESO RALLADO X 40G. ILOLAY','Display q. rallado',2.8],['YOG.BEB.ENT.FRUT. S. X 900GR. MULTVT','Multivt. frut. 900',18.1],
+  ['YOG.BEB.ENT.VAIN. S. X 900GR. MULTVT','Multivt. vain. 900',18.1],['YOG. TTOP PD FRUT. X 950 GRS. ILOLAY','TTop frut. 950',19.1],
+  ['YOG. TTOP PD VAI. X 950 GRS. ILOLAY','TTop vain. 950',19.1]].map(([a,n,d])=>({a:a.toUpperCase(),n,d}));
+let LISTA={}, listaVig='';
+async function bajarLista(){
+  try{ const j=await (await fetch('https://raw.githubusercontent.com/1605-83/Lista-Precios-Octubre-2026/main/datos-ilolay.json?t='+Date.now(),{cache:'no-store'})).json();
+    const L={}; for(const p of j.productos||[]){ const pu=p[p.length-1]; if(p[1] && pu>0) L[String(p[1]).trim().toUpperCase()]=pu; }
+    LISTA=L; listaVig=j.vigencia||''; }catch(e){}
+}
+function dibujarDesc(fv){
+  const t=$('tDesc');
+  if(!Object.keys(LISTA).length){ t.innerHTML='<tbody><tr><td class="vac">No se pudo leer la lista de precios de Ilolay.</td></tr></tbody>'; return; }
+  const filas=MES.filter(x=>x.f.slice(0,7)===YM).concat(YM===HOY.slice(0,7)? VIVO.filter(x=>!NROS.has(x.nro)) : []);
+  const C={}; // C[v][i] = clientes con descuento en el producto i; C[v].t = clientes con al menos uno
+  const ix={}; DESC.forEach((p,i)=>ix[p.a]=i);
+  for(const x of filas){ if(x.pu===undefined) continue; const i=ix[x.art]; if(i===undefined) continue; const L=LISTA[x.art]; if(!L) continue;
+    if(x.pu > L*(1-DESC[i].d/100) + L*.005) continue;
+    const o=C[x.v]||(C[x.v]={t:new Set()}); (o[i]||(o[i]=new Set())).add(x.cli); o.t.add(x.cli); }
+  const vs=ORDV.filter(v=>!fv||String(v)===fv).sort((a,b)=>((C[b]?.t.size||0)-(C[a]?.t.size||0))||a-b);
+  const cel=n=>n? `<td>${nf(n)}</td>` : '<td class="z">·</td>';
+  const tot=DESC.map((p,i)=>vs.reduce((a,v)=>a+(C[v]?.[i]?.size||0),0)), totT=vs.reduce((a,v)=>a+(C[v]?.t.size||0),0);
+  t.innerHTML=`<thead><tr><th class="vd">Vendedor</th><th>Clientes con descuento</th>${DESC.map(p=>`<th title="${esc(p.a)}">${esc(p.n)}<small>${nf(p.d,1)}%</small></th>`).join('')}</tr></thead>
+    <tbody>${vs.map(v=>`<tr><td class="vd"><b><span class="cod">${v}</span>${esc(nomV(v))}</b></td><td class="tot">${nf(C[v]?.t.size||0)}</td>${DESC.map((p,i)=>cel(C[v]?.[i]?.size||0)).join('')}</tr>`).join('')}</tbody>
+    <tfoot><tr><td class="vd">Total${fv?'':' equipo'}</td><td class="tot">${nf(totT)}</td>${tot.map(n=>`<td>${nf(n)}</td>`).join('')}</tr></tfoot>`;
+  $('dSub').textContent=`· ${nomMes(YM)} · clientes a los que se les vendió cada producto con ese descuento o más`;
+  $('dPie').textContent=`Cuenta un cliente si en ${nomMes(YM)} se le facturó el producto a un precio por unidad (con IVA) igual o menor al de la Lista 1 de Ilolay${listaVig?' (vigente desde el '+listaVig.slice(8,10)+'/'+listaVig.slice(5,7)+')':''} menos el descuento de la columna. "Clientes con descuento" cuenta cada cliente una sola vez aunque haya llevado varios productos. Incluye los pedidos cargados hoy.`;
 }
 function marcaVivo(){
   const vivo= YM===HOY.slice(0,7) && vivoCorte, ok=!!(corteMes||vivo); $('vivo').classList.toggle('off',!ok);
@@ -239,6 +290,7 @@ $('cerrar').addEventListener('click',()=>{ abiertos.clear(); dibujar(); });
     $('fMes').innerHTML=ms.map(ym=>`<option value="${ym}">${nomMes(ym)[0].toUpperCase()+nomMes(ym).slice(1)}</option>`).join('');
     YM= ms.includes(HOY.slice(0,7))? HOY.slice(0,7) : (ms[0]||HOY.slice(0,7)); ANT_YM=mesAnt(YM); $('fMes').value=YM;
     $('vivoTx').textContent='Bajando ventas…';
+    await bajarLista();
     listo=true; await actualizar();
     setInterval(actualizar, 2*60e3);
   }catch(e){ $('vivoTx').textContent='No se pudieron leer los datos: '+e.message; }
