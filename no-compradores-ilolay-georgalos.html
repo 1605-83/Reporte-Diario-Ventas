@@ -40,6 +40,8 @@ th.r{text-align:right}th.c{text-align:center}
 th.il{background:#6B5200}th.ge{background:#7A3300}
 td{padding:8px 10px;border-bottom:1px solid #EDEDED;white-space:nowrap}
 .r{text-align:right}.c{text-align:center}
+label.emp{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--marca)}
+label.emp select{font-weight:700;font-size:.95rem;border:2px solid var(--marca);color:var(--marca)}
 .vrow{cursor:pointer}.vrow:hover td{background:#EEF5FD}
 .chev{color:#555;text-align:center}.chev span{display:inline-block;transition:transform .15s}.vrow.ab .chev span{transform:rotate(90deg)}
 .det>td{padding:4px 12px 14px 40px;background:#fff;white-space:normal;max-width:0}.det>td>div{overflow-x:auto}
@@ -62,17 +64,15 @@ button.mini{font:inherit;font-size:.78rem;margin-left:8px;padding:4px 10px;borde
 <div class="wrap">
   <div class="card head">
     <div>
-      <h1>No compradores Ilolay y Georgalos · noviembre 2026 <span class="vivo off" id="vivo"><i></i><span id="vivoTx">Cargando…</span></span></h1>
-      <div class="meta">Clientes de la cartera de cada vendedor que no compraron Ilolay y/o Georgalos en noviembre 2026.</div>
+      <h1><span id="titulo">No compradores Ilolay · noviembre 2026</span> <span class="vivo off" id="vivo"><i></i><span id="vivoTx">Cargando…</span></span></h1>
+      <div class="meta">Clientes de la cartera de cada vendedor que no compraron la empresa elegida en noviembre 2026.</div>
     </div>
     <div class="ctrl">
+      <label class="emp">Empresa <select id="fEmp" aria-label="Empresa">
+        <option value="IL">Ilolay</option>
+        <option value="GE">Georgalos</option>
+      </select></label>
       <select id="fVend" aria-label="Vendedor"><option value="">Todos los vendedores</option></select>
-      <select id="fEmp" aria-label="Qué clientes mostrar">
-        <option value="alguna">Les falta Ilolay o Georgalos</option>
-        <option value="IL">No compraron Ilolay</option>
-        <option value="GE">No compraron Georgalos</option>
-        <option value="ambas">No compraron ninguna de las dos</option>
-      </select>
       <input type="search" id="q" placeholder="Buscar cliente, código o dirección" aria-label="Buscar cliente">
       <button class="dl" id="dl" type="button">⬇ Excel</button>
     </div>
@@ -80,7 +80,7 @@ button.mini{font:inherit;font-size:.78rem;margin-left:8px;padding:4px 10px;borde
   <div class="card kpis" id="kpis"></div>
 
   <h2>Por vendedor <small>tocá un vendedor para ver sus clientes no compradores, por día de visita</small> <button class="mini" id="abrir" type="button">Abrir todos</button><button class="mini" id="cerrar" type="button">Cerrar todos</button></h2>
-  <div class="tw"><table id="tVend"><thead><tr><th style="width:28px"></th><th data-k="v">Vendedor</th><th class="r" data-k="base">Cartera</th><th class="c il" data-k="ncIL">No compraron Ilolay</th><th class="c ge" data-k="ncGE">No compraron Georgalos</th><th class="c" data-k="ncAmb">Ninguna de las dos</th></tr></thead><tbody></tbody></table></div>
+  <div class="tw"><table id="tVend"><thead><tr><th style="width:28px"></th><th data-k="v">Vendedor</th><th class="r" data-k="base">Cartera</th><th class="r" data-k="si">Compraron</th><th class="c" data-k="nc">No compraron</th><th class="r" data-k="cob">Cobertura</th></tr></thead><tbody></tbody></table></div>
   <p class="pie" id="pie"></p>
 </div>
 <script>
@@ -96,7 +96,7 @@ const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const num=s=>{ s=String(s??'').trim(); return s? (parseFloat(s.replace(/\./g,'').replace(',','.'))||0) : 0; };
 const iso=s=>{ s=String(s||'').trim(); const m=s.match(/^(\d{2})-(\d{2})-(\d{4})/); return m? `${m[3]}-${m[2]}-${m[1]}` : s.slice(0,10); };
 let VEND={}, ORDV=[], CART={}, PROV={}, HOY='';
-let MES=[], NROS=new Set(), VIVO=[], ANT={}, vivoCorte='', mesArch='', corteMes='', abiertos=new Set(), listo=false, ORDEN={k:'ncIL',dir:-1};
+let MES=[], NROS=new Set(), VIVO=[], ANT={}, vivoCorte='', mesArch='', corteMes='', abiertos=new Set(), listo=false, ORDEN={k:'nc',dir:-1};
 const nomV=v=>VEND[v]||('Vendedor '+v);
 
 function parseCSV(t){
@@ -124,35 +124,37 @@ function calcular(){
   const R={};
   for(const v of ORDV){ const cs=CART[v]||[], o={v,base:cs.length,cli:[]};
     for(const c of cs){ const il=(u['IL|'+v+'|'+c.c]||0)>=1, ge=(u['GE|'+v+'|'+c.c]||0)>=1; o.cli.push({...c,il,ge}); }
-    o.ncIL=o.cli.filter(c=>!c.il).length; o.ncGE=o.cli.filter(c=>!c.ge).length; o.ncAmb=o.cli.filter(c=>!c.il&&!c.ge).length;
     R[v]=o; }
   return R;
 }
-const pasa=(c,f)=> f==='IL'? !c.il : f==='GE'? !c.ge : f==='ambas'? (!c.il&&!c.ge) : (!c.il||!c.ge);
 const nc=(n,base)=> n>0? `<span class="nc">${nf(n)}</span><span class="pct">${base? nf(n/base*100,0)+'%' : ''}</span>` : '<span class="nc cero">✓ 0</span>';
-const est=(si,g,v,c)=>{ const a=ANT[g+'|'+v+'|'+c]||0;
-  return si? '<span class="est si">Compró</span>' : `<span class="est no">No compró</span>${a>=1? `<span class="ant" title="Unidades compradas en octubre">oct: ${nf(a)} u.</span>` : ''}`; };
+// por empresa elegida arriba (pedido de Bruno, 30/11/2026)
+function porEmpresa(R,g){ const k=g==='IL'?'il':'ge';
+  for(const o of Object.values(R)){ o.si=o.cli.filter(c=>c[k]).length; o.nc=o.base-o.si; o.cob=o.base? o.si/o.base : 0; o.sinCompra=o.cli.filter(c=>!c[k]); }
+  return R; }
 function dibujar(){
   if(!listo) return;
-  const R=calcular(), fv=$('fVend').value, fe=$('fEmp').value, q=norm($('q').value.trim()).split(/\s+/).filter(Boolean);
+  const g=$('fEmp').value, E=EMP[g], R=porEmpresa(calcular(),g), fv=$('fVend').value, q=norm($('q').value.trim()).split(/\s+/).filter(Boolean);
+  document.title='No compradores '+E;
+  $('titulo').textContent='No compradores '+E+' · noviembre 2026';
   const vs=Object.values(R).filter(o=>!fv||String(o.v)===fv);
-  const T=vs.reduce((a,o)=>({base:a.base+o.base,il:a.il+o.ncIL,ge:a.ge+o.ncGE,amb:a.amb+o.ncAmb}),{base:0,il:0,ge:0,amb:0});
-  const p=n=>T.base? nf(n/T.base*100,1)+'% de la cartera' : '';
+  const T=vs.reduce((a,o)=>({base:a.base+o.base,si:a.si+o.si,nc:a.nc+o.nc,cero:a.cero+(o.si===0&&o.base>0?1:0)}),{base:0,si:0,nc:0,cero:0});
+  const p=n=>T.base? nf(n/T.base*100,1)+'%' : '—';
   $('kpis').innerHTML=`
     <div class="kpi"><div class="l">Cartera ${fv?esc(nomV(+fv)):'del equipo'}</div><div class="v">${nf(T.base)}</div><div class="n">clientes activos${fv?'':' · '+vs.length+' vendedores'}</div></div>
-    <div class="kpi"><div class="l">No compraron Ilolay</div><div class="v" style="color:#FFE14D">${nf(T.il)}</div><div class="n">${p(T.il)}</div></div>
-    <div class="kpi"><div class="l">No compraron Georgalos</div><div class="v" style="color:#FFB27A">${nf(T.ge)}</div><div class="n">${p(T.ge)}</div></div>
-    <div class="kpi"><div class="l">Ninguna de las dos</div><div class="v" style="color:#FF8A8A">${nf(T.amb)}</div><div class="n">${p(T.amb)}</div></div>`;
+    <div class="kpi"><div class="l">Compraron ${E}</div><div class="v" style="color:#7CFF6B">${nf(T.si)}</div><div class="n">cobertura ${p(T.si)}</div></div>
+    <div class="kpi"><div class="l">No compraron ${E}</div><div class="v" style="color:#FF8A8A">${nf(T.nc)}</div><div class="n">${p(T.nc)} de la cartera</div></div>
+    <div class="kpi"><div class="l">Recuperables</div><div class="v" style="color:#FFE14D">${nf(vs.reduce((a,o)=>a+o.sinCompra.filter(c=>(ANT[g+'|'+o.v+'|'+c.c]||0)>=1).length,0))}</div><div class="n">no compraron en noviembre pero sí en octubre</div></div>`;
   const k=ORDEN.k, d=ORDEN.dir; vs.sort((a,b)=> (k==='v'? (a.v-b.v) : (a[k]-b[k]))*d || a.v-b.v);
-  const detalle=o=>{ const cs=o.cli.filter(c=>pasa(c,fe)).filter(c=>q.every(w=>norm(c.c+' '+c.n+' '+c.dir+' '+c.loc).includes(w)));
-    if(!cs.length) return '<p class="vac">Ningún cliente con este filtro.</p>';
-    const dias=[...new Set(cs.map(x=>x.dia))].sort((a,b)=>(ORD[a]||9)-(ORD[b]||9));
-    return `<table class="dt"><thead><tr><th>Cliente</th><th>Dirección</th><th>Localidad</th><th>Segmento</th><th>Ilolay</th><th>Georgalos</th></tr></thead><tbody>${dias.map(dd=>{
-      const ds=cs.filter(x=>x.dia===dd).sort((a,b)=>a.n.localeCompare(b.n,'es'));
-      return `<tr class="dia"><td colspan="6">${esc(DIA[dd]||'Sin día de visita')} <small>${ds.length} clientes</small></td></tr>`+ds.map(x=>`<tr>
-        <td><span class="cod">${x.c}</span>${esc(x.n)}</td><td>${esc(x.dir)}</td><td>${esc(x.loc)}</td><td>${esc(x.seg)}</td><td>${est(x.il,'IL',o.v,x.c)}</td><td>${est(x.ge,'GE',o.v,x.c)}</td></tr>`).join(''); }).join('')}</tbody></table>`; };
+  const detalle=o=>{ const cs=o.sinCompra.filter(c=>q.every(w=>norm(c.c+' '+c.n+' '+c.dir+' '+c.loc).includes(w)));
+    if(!cs.length) return '<p class="vac">Ningún cliente sin compra con este filtro.</p>';
+    const dias=[...new Set(cs.map(x=>x.dia))].sort((a,b)=>(ORD[a]||9)-(ORD[b]||9)), A=c=>ANT[g+'|'+o.v+'|'+c.c]||0;
+    return `<table class="dt"><thead><tr><th>Cliente</th><th>Dirección</th><th>Localidad</th><th>Segmento</th><th class="r">${E} en octubre</th></tr></thead><tbody>${dias.map(dd=>{
+      const ds=cs.filter(x=>x.dia===dd).sort((a,b)=>(A(b)-A(a))||a.n.localeCompare(b.n,'es'));
+      return `<tr class="dia"><td colspan="5">${esc(DIA[dd]||'Sin día de visita')} <small>${ds.length} sin compra · ${ds.filter(x=>A(x)>=1).length} compraron en octubre</small></td></tr>`+ds.map(x=>`<tr>
+        <td><span class="cod">${x.c}</span>${esc(x.n)}</td><td>${esc(x.dir)}</td><td>${esc(x.loc)}</td><td>${esc(x.seg)}</td><td class="r">${A(x)>=1? `<span class="ant">${nf(A(x))} u.</span>` : ''}</td></tr>`).join(''); }).join('')}</tbody></table>`; };
   $('tVend').tBodies[0].innerHTML=vs.map(o=>{ const ab=abiertos.has(String(o.v));
-    return `<tr class="vrow${ab?' ab':''}" data-v="${o.v}" tabindex="0"><td class="chev"><span>▶</span></td><td><b><span class="cod">${o.v}</span>${esc(nomV(o.v))}</b></td><td class="r">${nf(o.base)}</td><td class="c">${nc(o.ncIL,o.base)}</td><td class="c">${nc(o.ncGE,o.base)}</td><td class="c">${nc(o.ncAmb,o.base)}</td></tr>`
+    return `<tr class="vrow${ab?' ab':''}" data-v="${o.v}" tabindex="0"><td class="chev"><span>▶</span></td><td><b><span class="cod">${o.v}</span>${esc(nomV(o.v))}</b></td><td class="r">${nf(o.base)}</td><td class="r"><b>${nf(o.si)}</b></td><td class="c">${nc(o.nc,o.base)}</td><td class="r">${nf(o.cob*100,1)}%</td></tr>`
       +(ab?`<tr class="det"><td colspan="6"><div>${detalle(o)}</div></td></tr>`:''); }).join('')
     || '<tr><td colspan="6" class="vac">Sin vendedores.</td></tr>';
   [...$('tVend').tHead.rows[0].cells].forEach(th=>{ const kk=th.dataset.k; if(!kk) return; th.textContent=th.textContent.replace(/ [▲▼]$/,'')+(kk===ORDEN.k?(ORDEN.dir>0?' ▲':' ▼'):''); });
@@ -161,7 +163,7 @@ function marcaVivo(){
   const ok=!!(corteMes||vivoCorte); $('vivo').classList.toggle('off',!ok);
   $('vivoTx').textContent= vivoCorte? 'Ventas + pedidos de hoy al '+vivoCorte.slice(11) : corteMes? 'Ventas al '+corteMes : 'Sin datos del mes';
   $('pie').innerHTML=`Compró = al menos 1 unidad neta de la empresa (las notas de crédito restan) facturada del 01/11 al 30/11/2026 a nombre del vendedor, sobre los clientes activos de su cartera en Gescom. `
-    +`Ventas al ${corteMes||'—'}${vivoCorte?' + pedidos cargados hoy hasta las '+vivoCorte.slice(11):''}. Junto a "No compró" se muestran las unidades que ese cliente compró en octubre (los más fáciles de recuperar).`;
+    +`Ventas al ${corteMes||'—'}${vivoCorte?' + pedidos cargados hoy hasta las '+vivoCorte.slice(11):''}. En la lista de cada vendedor, primero los que sí compraron la empresa en octubre (los más fáciles de recuperar), con sus unidades.`;
 }
 async function bajar(){
   const arch=((await (await fetch(RAW+'archivos.json?t='+Date.now(),{cache:'no-store'})).json()).archivos||[]);
@@ -187,14 +189,14 @@ async function actualizar(){
   marcaVivo();
 }
 function excel(){
-  const R=calcular(), fe=$('fEmp').value, sep=';', vs=Object.values(R).sort((a,b)=>a.v-b.v);
-  const L=[['Código','Vendedor','Cartera','No compraron Ilolay','No compraron Georgalos','Ninguna de las dos']].concat(vs.map(o=>[o.v,nomV(o.v),o.base,o.ncIL,o.ncGE,o.ncAmb]));
-  L.push([]); L.push(['Clientes: '+$('fEmp').selectedOptions[0].text+' (noviembre 2026)']);
-  L.push(['Código vend.','Vendedor','Día','Cliente','Nombre','Dirección','Localidad','Segmento','Ilolay','Georgalos','Ilolay oct (u.)','Georgalos oct (u.)']);
-  for(const o of vs) for(const c of o.cli.filter(c=>pasa(c,fe)).sort((a,b)=>(ORD[a.dia]||9)-(ORD[b.dia]||9)||a.n.localeCompare(b.n,'es')))
-    L.push([o.v,nomV(o.v),DIA[c.dia]||'',c.c,c.n,c.dir,c.loc,c.seg,c.il?'Compró':'No compró',c.ge?'Compró':'No compró',ANT['IL|'+o.v+'|'+c.c]||'',ANT['GE|'+o.v+'|'+c.c]||'']);
+  const g=$('fEmp').value, E=EMP[g], R=porEmpresa(calcular(),g), sep=';', vs=Object.values(R).sort((a,b)=>a.v-b.v);
+  const L=[['Código','Vendedor','Cartera','Compraron '+E,'No compraron '+E,'Cobertura %']].concat(vs.map(o=>[o.v,nomV(o.v),o.base,o.si,o.nc,nf(o.cob*100,1)]));
+  L.push([]); L.push(['Clientes que no compraron '+E+' en noviembre 2026']);
+  L.push(['Código vend.','Vendedor','Día','Cliente','Nombre','Dirección','Localidad','Segmento',E+' en octubre (u.)']);
+  for(const o of vs) for(const c of o.sinCompra.slice().sort((a,b)=>(ORD[a.dia]||9)-(ORD[b.dia]||9)||a.n.localeCompare(b.n,'es')))
+    L.push([o.v,nomV(o.v),DIA[c.dia]||'',c.c,c.n,c.dir,c.loc,c.seg,ANT[g+'|'+o.v+'|'+c.c]||'']);
   const csv='﻿'+L.map(r=>r.map(v=>{ v=String(v); return /[;"\n]/.test(v)? '"'+v.replace(/"/g,'""')+'"' : v; }).join(sep)).join('\r\n');
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='No compradores Ilolay Georgalos nov 2026.csv'; a.click();
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='No compradores '+E+' nov 2026.csv'; a.click();
 }
 ['fVend','fEmp'].forEach(id=>$(id).addEventListener('change',dibujar)); $('q').addEventListener('input',dibujar); $('dl').addEventListener('click',excel);
 $('tVend').addEventListener('click',e=>{ const th=e.target.closest('th[data-k]'); if(th){ const k=th.dataset.k; ORDEN= ORDEN.k===k? {k,dir:-ORDEN.dir} : {k,dir:k==='v'?1:-1}; dibujar(); return; }
