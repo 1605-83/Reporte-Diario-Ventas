@@ -59,6 +59,9 @@ button.mini{font:inherit;font-size:.78rem;margin-left:8px;padding:4px 10px;borde
 .pbar b{position:relative;display:block;text-align:center;line-height:22px;font-weight:700;color:#000;font-size:.82rem}
 .falta{display:inline-block;min-width:3.2em;padding:3px 10px;border-radius:8px;font-size:1rem;font-weight:900;text-align:center}
 .pdia{display:inline-block;min-width:4.2em;padding:3px 8px;border-radius:8px;background:#E1EDFA;color:var(--marca);font-weight:900;font-size:1rem;text-align:center}.pdia small{font-weight:500;font-size:.7rem}
+/* dias de visita: clientes de la ruta de ese dia sin compra y cuantos ya compraron */
+.sd{display:inline-flex;flex-direction:column;align-items:center;min-width:3em;line-height:1.1}.sd b{font-size:1rem;color:var(--ink)}.sd small{font-size:.72rem;color:#1F8A3B;font-weight:700}.sd.cero b{color:#1F8A3B}
+th.dsem,td.dsem{text-align:center;border-left:1px solid var(--line)}
 .falta.no{background:#FDECEC;color:#B42318}.falta.ok{background:#E3F6E8;color:#17803A;font-size:.85rem}
 .est{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:700}
 .est.pr{background:#FFF4CC;color:#8A6100}
@@ -85,7 +88,7 @@ button.mini{font:inherit;font-size:.78rem;margin-left:8px;padding:4px 10px;borde
   <div class="card kpis" id="kpis"></div>
 
   <h2>Por vendedor <small id="cuenta"></small> <button class="mini" id="abrir" type="button">Abrir todos</button><button class="mini" id="cerrar" type="button">Cerrar todos</button></h2>
-  <div class="tw"><table id="tVend"><thead><tr><th style="width:28px"></th><th data-k="v">Vendedor</th><th class="r" data-k="base">Cartera</th><th class="r" data-k="ccc">Con compra</th><th data-k="cob">Cobertura</th><th class="c" data-k="f65">Faltan 65%</th><th class="c" data-k="f70">Faltan 70%</th><th class="c" data-k="d65">Por día 65%</th><th class="c" data-k="d70">Por día 70%</th><th class="r" data-k="hoy">Hoy</th></tr></thead><tbody></tbody></table></div>
+  <div class="tw"><table id="tVend"><thead><tr><th style="width:28px"></th><th data-k="v">Vendedor</th><th class="r" data-k="base">Cartera</th><th class="r" data-k="ccc">Con compra</th><th data-k="cob">Cobertura</th><th class="c" data-k="f65">Faltan 65%</th><th class="c" data-k="f70">Faltan 70%</th><th class="c" data-k="d65">Por día 65%</th><th class="c" data-k="d70">Por día 70%</th><th class="dsem" data-k="sL" title="Clientes de la ruta del lunes sin compra (abajo: cuántos ya compraron)">Lun</th><th class="dsem" data-k="sM" title="Ruta del martes">Mar</th><th class="dsem" data-k="sX" title="Ruta del miércoles">Mié</th><th class="dsem" data-k="sJ" title="Ruta del jueves">Jue</th><th class="dsem" data-k="sV" title="Ruta del viernes">Vie</th><th class="r" data-k="hoy">Hoy</th></tr></thead><tbody></tbody></table></div>
   <p class="pie" id="pie"></p>
 </div>
 <script>
@@ -144,7 +147,8 @@ function calcular(){
   for(const v of ORDV){ const base=(CART[v]||[]).length; R[v]={v,base,ccc:0,hoy:0,con:new Set()}; }
   for(const k in u){ if(u[k]<1) continue; const [v,c]=k.split('|'); const o=R[+v]; if(!o) continue; o.ccc++; o.con.add(c);
     if((uh[k]||0)>0 && (u[k]-(uh[k]||0))<1) o.hoy++; }
-  for(const o of Object.values(R)){ o.cob=o.base? o.ccc/o.base : 0; o.f65=Math.max(0,Math.ceil(o.base*.65-1e-9)-o.ccc); o.f70=Math.max(0,Math.ceil(o.base*.70-1e-9)-o.ccc); o.d65=DIAS_REST? Math.ceil(o.f65/DIAS_REST) : null; o.d70=DIAS_REST? Math.ceil(o.f70/DIAS_REST) : null; }
+  for(const o of Object.values(R)){ for(const dd of 'LMXJV'){ const cs=(CART[o.v]||[]).filter(c=>c.dia===dd); o['b'+dd]=cs.length; o['c'+dd]=cs.filter(c=>o.con.has(c.c)).length; o['s'+dd]=o['b'+dd]-o['c'+dd]; }
+    o.cob=o.base? o.ccc/o.base : 0; o.f65=Math.max(0,Math.ceil(o.base*.65-1e-9)-o.ccc); o.f70=Math.max(0,Math.ceil(o.base*.70-1e-9)-o.ccc); o.d65=DIAS_REST? Math.ceil(o.f65/DIAS_REST) : null; o.d70=DIAS_REST? Math.ceil(o.f70/DIAS_REST) : null; }
   return R;
 }
 function pbar(v){ const p=Math.max(0,Math.min(1,v)), col=p>=.7?'#2EBD4E':p>=.65?'#F2C200':'#E5484D';
@@ -163,7 +167,7 @@ function dibujar(){
     <div class="kpi"><div class="l">Faltan para el 70%</div><div class="v" style="color:#FF8A8A">${nf(T.f70)}</div><div class="n">clientes · ${DIAS_REST? `<b>${nf(T.d70)} por día</b>` : 'mes cerrado'}${fv? '' : ` · ${T.ok} de ${vs.length} vendedores ya llegaron`}</div></div>
     <div class="kpi"><div class="l">Clientes nuevos hoy</div><div class="v" style="color:#7CFF6B">${nf(T.hoy)}</div><div class="n">primera compra de ${PN} del mes, cargada hoy</div></div>`;
   const k=ORDEN.k, d=ORDEN.dir; vs.sort((a,b)=> (k==='v'? (a.v-b.v) : (a[k]-b[k]))*d || a.v-b.v);
-  $('cuenta').textContent=`tocá un vendedor para ver sus clientes sin compra de ${PN}, por día de visita`;
+  $('cuenta').textContent=`tocá un vendedor para ver sus clientes sin compra de ${PN}, por día de visita · Lun a Vie: clientes de la ruta de ese día que faltan, y abajo cuántos ya compraron`;
   const detalle=o=>{ const cs=(CART[o.v]||[]).filter(c=>!o.con.has(c.c)).filter(c=>q.every(w=>norm(c.c+' '+c.n+' '+c.dir+' '+c.loc).includes(w)));
     const dias=[...new Set(cs.map(x=>x.dia))].sort((a,b)=>(ORD[a]||9)-(ORD[b]||9));
     if(!cs.length) return '<p class="vac">Ningún cliente sin compra con este filtro.</p>';
@@ -173,9 +177,9 @@ function dibujar(){
       return `<tr class="dia${man?' man':''}"><td colspan="5">${esc(DIA[dd]||'Sin día de visita')}${man?' · MAÑANA':''} <small>${ds.length} sin compra · ${pr} compraron el mes anterior</small></td></tr>`+ds.map(x=>{ const a=ANT[o.v+'|'+x.c]||0; return `<tr>
         <td><span class="cod">${x.c}</span>${esc(x.n)}</td><td>${esc(x.dir)}</td><td>${esc(x.loc)}</td><td>${esc(x.seg)}</td><td class="r">${a>=1?`<span class="est pr">${nf(a)} u.</span>`:''}</td></tr>`; }).join(''); }).join('')}</tbody></table>`; };
   $('tVend').tBodies[0].innerHTML=vs.map(o=>{ const ab=abiertos.has(String(o.v));
-    return `<tr class="vrow${ab?' ab':''}" data-v="${o.v}" tabindex="0"><td class="chev"><span>▶</span></td><td><b><span class="cod">${o.v}</span>${esc(nomV(o.v))}</b></td><td class="r">${nf(o.base)}</td><td class="r"><b>${nf(o.ccc)}</b></td><td>${pbar(o.cob)}</td><td class="c">${falta(o.f65)}</td><td class="c">${falta(o.f70)}</td><td class="c">${pd(o.d65)}</td><td class="c">${pd(o.d70)}</td><td class="r">${o.hoy?'+'+o.hoy:''}</td></tr>`
-      +(ab?`<tr class="det"><td colspan="8"><div>${detalle(o)}</div></td></tr>`:''); }).join('')
-    || '<tr><td colspan="8" class="vac">Sin vendedores.</td></tr>';
+    return `<tr class="vrow${ab?' ab':''}" data-v="${o.v}" tabindex="0"><td class="chev"><span>▶</span></td><td><b><span class="cod">${o.v}</span>${esc(nomV(o.v))}</b></td><td class="r">${nf(o.base)}</td><td class="r"><b>${nf(o.ccc)}</b></td><td>${pbar(o.cob)}</td><td class="c">${falta(o.f65)}</td><td class="c">${falta(o.f70)}</td><td class="c">${pd(o.d65)}</td><td class="c">${pd(o.d70)}</td>${[...'LMXJV'].map(dd=>o['b'+dd]? `<td class="dsem"><span class="sd${o['s'+dd]?'':' cero'}" title="${DIA[dd]}: ${o['s'+dd]} sin compra de ${o['b'+dd]} · ${o['c'+dd]} ya compraron"><b>${o['s'+dd]?nf(o['s'+dd]):'✓'}</b><small>+${nf(o['c'+dd])} vend.</small></span></td>` : '<td class="dsem vac">—</td>').join('')}<td class="r">${o.hoy?'+'+o.hoy:''}</td></tr>`
+      +(ab?`<tr class="det"><td colspan="15"><div>${detalle(o)}</div></td></tr>`:''); }).join('')
+    || '<tr><td colspan="15" class="vac">Sin vendedores.</td></tr>';
   [...$('tVend').tHead.rows[0].cells].forEach(th=>{ const kk=th.dataset.k; if(!kk) return; th.textContent=th.textContent.replace(/ [▲▼]$/,'')+(kk===ORDEN.k?(ORDEN.dir>0?' ▲':' ▼'):''); });
 }
 function marcaVivo(){
@@ -209,7 +213,7 @@ async function enVivo(){
 }
 function excel(){
   const R=calcular(), sep=';', vs=Object.values(R).sort((a,b)=>b.f70-a.f70||a.v-b.v);
-  const L=[['Código','Vendedor','Cartera','Con compra '+PN,'Cobertura %','Faltan 65%','Faltan 70%','Por día 65% (al '+dm(CIERRE[YM]||finMes(YM))+')','Por día 70% (al '+dm(CIERRE[YM]||finMes(YM))+')','Nuevos hoy']].concat(vs.map(o=>[o.v,nomV(o.v),o.base,o.ccc,nf(o.cob*100,1),o.f65,o.f70,o.d65,o.d70,o.hoy]));
+  const L=[['Código','Vendedor','Cartera','Con compra '+PN,'Cobertura %','Faltan 65%','Faltan 70%','Por día 65% (al '+dm(CIERRE[YM]||finMes(YM))+')','Por día 70% (al '+dm(CIERRE[YM]||finMes(YM))+')','Nuevos hoy','Lun sin compra','Lun ya compraron','Mar sin compra','Mar ya compraron','Mié sin compra','Mié ya compraron','Jue sin compra','Jue ya compraron','Vie sin compra','Vie ya compraron']].concat(vs.map(o=>[o.v,nomV(o.v),o.base,o.ccc,nf(o.cob*100,1),o.f65,o.f70,o.d65??'',o.d70??'',o.hoy,...[...'LMXJV'].flatMap(dd=>[o['s'+dd],o['c'+dd]])]));
   L.push([]); L.push(['Clientes sin compra de '+PN+' en el mes']); L.push(['Código vend.','Vendedor','Día','Cliente','Nombre','Dirección','Localidad','Segmento',PN+' mes anterior (u.)']);
   for(const o of vs) for(const c of (CART[o.v]||[]).filter(c=>!o.con.has(c.c)).sort((a,b)=>(ORD[a.dia]||9)-(ORD[b.dia]||9)||a.n.localeCompare(b.n,'es')))
     L.push([o.v,nomV(o.v),DIA[c.dia]||'',c.c,c.n,c.dir,c.loc,c.seg,(ANT[o.v+'|'+c.c]||0)>=1? ANT[o.v+'|'+c.c] : '']);
