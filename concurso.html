@@ -223,14 +223,17 @@ function calcular(ym){
 let VISTA=null, ACUM={}, POR={}, abiertos=new Set(), sortK='total', sortD=-1;
 const corto = ym => { const s=MESES[+ym.slice(5)-1]; return s[0].toUpperCase()+s.slice(1,3); };
 // vista "Todos los meses": cupones de cada mes del concurso uno al lado del otro y el acumulado (pedido de Bruno, 16/11/2026)
-function dibujarTodos(){
-  const ms=MESES_CONCURSO.filter(ym=>POR[ym]);
+// meses combinados (pedido de Bruno, 30/11/2026): el selector trae cada combinacion de 2 meses ('c:2026-10,2026-11')
+function dibujarTodos(sel){
+  const ms=(sel||MESES_CONCURSO).filter(ym=>POR[ym]);
+  const ACUM={}; for(const ym of ms) for(const x of POR[ym]) ACUM[x.c]=Math.min(MAX_MES*ms.length,(ACUM[x.c]||0)+x.total);
+  const todos=!sel, rango=ms.map(corto).join('+');
   if(!ms.length){ $('estado').textContent='Todavía no hay meses cargados.'; $('main').innerHTML=''; $('kpis').innerHTML=''; return; }
   $('estado').textContent='';
   const F={};   // vendedor -> {c,n,m:{ym:fila del mes}}
   for(const ym of ms) for(const x of POR[ym]){ const f=F[x.c]||(F[x.c]={c:x.c,n:x.n,m:{}}); f.m[ym]=x; if(x.n) f.n=x.n; }
   const V=Object.values(F), ult=ms[ms.length-1];
-  $('sub').textContent=`${ms.map(ym=>{ const s=nomMes(ym).split(' ')[0]; return s[0].toUpperCase()+s.slice(1); }).join(' + ')} 2026 · datos al ${AGG[ult].corte||'—'} · ${V.length} vendedores`;
+  $('sub').textContent=`${ms.map(ym=>{ const s=nomMes(ym).split(' ')[0]; return s[0].toUpperCase()+s.slice(1); }).join(' + ')} 2026${todos?'':' · meses combinados'} · datos al ${AGG[ult].corte||'—'} · ${V.length} vendedores`;
   const q=$('buscar').value.trim().toLowerCase();
   const val={acum:x=>ACUM[x.c]||0, c:x=>x.c, n:x=>x.n};
   for(const ym of ms) val['m'+ym]=x=>x.m[ym]? x.m[ym].total : -1;
@@ -242,18 +245,18 @@ function dibujarTodos(){
   $('kpis').innerHTML=[
     ['c1','Vendedores con cupones',`${conCup} de ${V.length}`,'Sumaron al menos un cupón en el concurso'],
     ['c2','Cupones acumulados',fmtN(tot), ms.map(ym=>corto(ym)+' '+fmtN(POR[ym].reduce((a,x)=>a+x.total,0))).join(' · ')],
-    ['c3','Líder acumulado',lider? esc(lider.n) : '—',lider? `${ACUM[lider.c]||0} cupones (oct–dic)` : 'Nadie suma cupones todavía'],
-    ['c4','Meses del concurso',`${ms.length} de 3`,'Octubre, noviembre y diciembre · tope 45 cupones'],
+    ['c3',todos?'Líder acumulado':'Líder '+rango,lider? esc(lider.n) : '—',lider? `${ACUM[lider.c]||0} cupones (${todos?'oct–dic':rango.toLowerCase()})` : 'Nadie suma cupones todavía'],
+    ['c4',todos?'Meses del concurso':'Meses combinados',`${ms.length} de 3`,todos?'Octubre, noviembre y diciembre · tope 45 cupones':ms.map(ym=>nomMes(ym).split(' ')[0]).join(' + ')+' · tope '+MAX_MES*ms.length+' cupones'],
   ].map(k=>`<div class="kpi ${k[0]}"><div class="l">${k[1]}</div><div class="v">${k[2]}</div><div class="n">${k[3]}</div></div>`).join('');
   const colA=p=>p==null? '#999' : p>=1? 'var(--ok)' : p>=LLAVE? 'var(--mid)' : 'var(--low)';
   const th=(k,t,cls)=>`<th class="${cls||''}" data-k="${k||''}">${t}${k0===k? (d0>0?' ▲':' ▼') : ''}</th>`;
   const mesTit=ym=>{ const s=nomMes(ym).split(' ')[0]; return s[0].toUpperCase()+s.slice(1); };
   let h=`<thead><tr>${th('c','Cód','l')}${th('n','Vendedor','l')}`;
-  for(const ym of MESES_CONCURSO) h+= POR[ym]? th('m'+ym,mesTit(ym)) : `<th>${mesTit(ym)}</th>`;
-  h+=`${th('acum','Acumulado')}</tr></thead><tbody>`;
+  for(const ym of (todos? MESES_CONCURSO : ms)) h+= POR[ym]? th('m'+ym,mesTit(ym)) : `<th>${mesTit(ym)}</th>`;
+  h+=`${th('acum',todos?'Acumulado':'Total '+rango)}</tr></thead><tbody>`;
   for(const x of L){
     h+=`<tr class="fila"><td class="l">${x.c}</td><td class="l">${esc(x.n)}</td>`;
-    for(const ym of MESES_CONCURSO){ const m=x.m[ym];
+    for(const ym of (todos? MESES_CONCURSO : ms)){ const m=x.m[ym];
       h+= m? `<td title="${fmtP(m.alc)} del objetivo${m.hab?'':' · no llegó a la llave del 90%'}"><span class="tot">${m.total}</span> <span style="font-size:.75em;color:${colA(m.alc)}">(${fmtP(m.alc)})</span>${m.enCurso? ` <span style="font-size:.75em;color:#666">· proy. ${m.tend.total}</span>` : ''}</td>` : '<td style="color:#999">—</td>'; }
     h+=`<td class="tot">${ACUM[x.c]||0}</td></tr>`;
   }
@@ -261,6 +264,7 @@ function dibujarTodos(){
 }
 function dibujar(){
   if($('mes').value==='todos'){ VISTA=null; $('main').style.minWidth='0'; dibujarTodos(); return; }
+  if($('mes').value.startsWith('c:')){ VISTA=null; $('main').style.minWidth='0'; dibujarTodos($('mes').value.slice(2).split(',')); return; }
   $('main').style.minWidth='';
   const ym=$('mes').value; const V=calcular(ym); VISTA=V;
   if(!V){ $('estado').textContent='Todavía no hay ventas u objetivos cargados para '+nomMes(ym)+'.'; $('main').innerHTML=''; $('kpis').innerHTML=''; $('sub').textContent='Concurso octubre a diciembre 2026'; return; }
@@ -380,7 +384,11 @@ $('mes').addEventListener('change',dibujar);
     await Promise.all(Object.entries(ult).map(async([ym,p])=>{ const r=await fetch(REPO_RAW+p.split('/').map(encodeURIComponent).join('/'),{cache:'no-store'}); if(r.ok) agregar(new TextDecoder('windows-1252').decode(await r.arrayBuffer()),ym,p); }));
     for(const ym of MESES_CONCURSO){ const V=calcular(ym); if(V) POR[ym]=V; if(V) for(const x of V) ACUM[x.c]=Math.min(45,(ACUM[x.c]||0)+x.total); }
     const hay=MESES_CONCURSO.filter(ym=>AGG[ym]);
-    $('mes').innerHTML=MESES_CONCURSO.map(ym=>`<option value="${ym}">${nomMes(ym)[0].toUpperCase()+nomMes(ym).slice(1)}</option>`).join('')+(hay.length>1? '<option value="todos">Todos los meses (acumulado)</option>' : '');
+    $('mes').innerHTML=MESES_CONCURSO.map(ym=>`<option value="${ym}">${nomMes(ym)[0].toUpperCase()+nomMes(ym).slice(1)}</option>`).join('')+(hay.length>1? '<option value="todos">Todos los meses (acumulado)</option>' : '')
+      // combinar meses: cada par de meses del concurso con datos (los 3 juntos es "Todos los meses")
+      +(()=>{ const cs=[]; for(let i=0;i<hay.length;i++) for(let j=i+1;j<hay.length;j++) cs.push([hay[i],hay[j]]);
+        const nm=ym=>{ const s=MESES[+ym.slice(5)-1]; return s[0].toUpperCase()+s.slice(1); };
+        return cs.length? '<optgroup label="Combinar meses">'+cs.map(ms=>`<option value="c:${ms.join(',')}">${ms.map(nm).join(' + ')}</option>`).join('')+'</optgroup>' : ''; })();
     $('mes').value= hay[hay.length-1]||MESES_CONCURSO[0];
     dibujar();
   }catch(e){ $('sub').textContent='No se pudieron leer los datos: '+e.message; }
