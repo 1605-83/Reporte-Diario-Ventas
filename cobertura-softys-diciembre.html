@@ -26,6 +26,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Roboto,system-ui
 @keyframes latido{0%{box-shadow:0 0 0 0 rgba(45,179,74,.55)}70%{box-shadow:0 0 0 8px rgba(45,179,74,0)}100%{box-shadow:0 0 0 0 rgba(45,179,74,0)}}
 @media (prefers-reduced-motion:reduce){.vivo i{animation:none}}
 .ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;flex:1 1 100%}
+.emp{display:inline-flex;align-items:center;gap:0;border:2px solid var(--marca);border-radius:10px;overflow:hidden}
+.emp b{padding:0 10px;font-size:.85rem;color:var(--ink2);font-weight:500}
+.emp button{border:0;border-left:1px solid var(--line);background:#fff;color:var(--marca);font:inherit;font-weight:700;padding:8px 16px;cursor:pointer}
+.emp button[aria-pressed="true"]{background:var(--marca);color:#fff}
 select,input{font:inherit;font-size:.88rem;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 10px}
 input[type=search]{flex:1 1 200px;min-width:0}
 button.dl{font:inherit;font-size:.88rem;padding:8px 14px;border:1px solid var(--marca);color:var(--marca);background:#fff;border-radius:10px;cursor:pointer;font-weight:700}
@@ -71,7 +75,7 @@ button.mini{font:inherit;font-size:.78rem;margin-left:8px;padding:4px 10px;borde
       <div class="meta" id="meta">Clientes con compra de Softys o Clorox (Grupo Ayudin) en el mes sobre la cartera de cada vendedor, y cuántos clientes tiene que venderle cada uno para llegar al 65% y al 70%.</div>
     </div>
     <div class="ctrl">
-      <select id="fProv" aria-label="Proveedor"><option value="S">Softys</option><option value="C">Clorox</option></select>
+      <div class="emp" id="fProv" role="group" aria-label="Empresa"><b>Empresa</b><button type="button" data-mk="S" aria-pressed="true">Softys</button><button type="button" data-mk="C" aria-pressed="false">Clorox</button></div>
       <select id="fMes" aria-label="Mes"></select>
       <select id="fVend" aria-label="Vendedor"><option value="">Todos los vendedores</option></select>
       <input type="search" id="q" placeholder="Buscar cliente, código o dirección (en la lista de cada vendedor)" aria-label="Buscar">
@@ -226,7 +230,7 @@ $('cerrar').addEventListener('click',()=>{ abiertos.clear(); dibujar(); });
       const ms=new Set([MES_INI]); for(const p of arch){ const mm=p.match(/ventas-(\d{4}-\d{2})-/); if(mm) ms.add(mm[1]); }
       $('fMes').innerHTML=[...ms].sort().reverse().map(ym=>`<option value="${ym}"${ym===MES_INI?' selected':''}>${nomMes(ym)[0].toUpperCase()+nomMes(ym).slice(1)}</option>`).join(''); }
     $('fMes').addEventListener('change',async()=>{ ponerMes($('fMes').value); $('vivoTx').textContent='Bajando ventas…'; await enVivo(); });
-    $('fProv').addEventListener('change',async()=>{ MK=$('fProv').value; PN=MK==='C'?'Clorox':'Softys'; $('tProv').textContent=PN; ponerMes(YM); $('vivoTx').textContent='Bajando ventas…'; await enVivo(); });
+    $('fProv').addEventListener('click',async e=>{ const bt=e.target.closest('button[data-mk]'); if(!bt||bt.dataset.mk===MK) return; MK=bt.dataset.mk; $('fProv').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===bt)); document.documentElement.style.setProperty('--marca',MK==='C'?'#0F7B3F':'#0B5CAD'); PN=MK==='C'?'Clorox':'Softys'; $('tProv').textContent=PN; ponerMes(YM); $('vivoTx').textContent='Bajando ventas…'; await enVivo(); });
     { let t=new Date(HOY+'T12:00:00Z'); do{ t.setUTCDate(t.getUTCDate()+1); }while([0,6].includes(t.getUTCDay())); MANANA=LETRA[t.getUTCDay()]; }
     $('vivoTx').textContent='Bajando carteras…';
     // los 23 vendedores del Reporte diario y su nomenclador de Softys
