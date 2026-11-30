@@ -15,7 +15,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;line-height:1.35}
-.wrap{max-width:1300px;margin:0 auto;padding:20px 16px 40px}
+.wrap{max-width:1640px;margin:0 auto;padding:20px 16px 40px}
 .card{background:var(--card);border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 22px;border:3px solid #111318;border-top:6px solid var(--marca)}
 .head h1{margin:0;font-size:1.4rem;font-weight:700;color:var(--marca);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -73,6 +73,15 @@ th.dsem,td.dsem{text-align:center;border-left:1px solid var(--line)}
 .vac{color:var(--ink2);font-style:italic}
 .pie{font-size:.78rem;color:var(--ink2);margin:14px 4px}
 @media (max-width:640px){.head{padding:14px}.head h1{font-size:1.15rem}.kpi{padding:12px 14px}.kpi .v{font-size:1.3rem}td,th{padding:7px 8px}.pbar{width:110px}}
+/* tabla por vendedor mas compacta, para que entren todas las columnas (pedido de Bruno, 30/11/2026) */
+#tVend{font-size:.84rem}
+#tVend>thead>tr>th{padding:7px 6px;font-size:.74rem}
+#tVend>tbody>tr>td{padding:3px 6px}
+#tVend .pbar{width:104px;height:20px}#tVend .pbar b{line-height:18px;font-size:.76rem}
+#tVend .falta{min-width:2.4em;padding:1px 6px;font-size:.88rem}#tVend .falta.ok{font-size:.76rem}
+#tVend .pdia{min-width:3.2em;padding:1px 6px;font-size:.88rem}
+#tVend .sd b{font-size:.9rem}#tVend .sd small{font-size:.66rem}
+#tVend .cod{min-width:1.9em;margin-right:4px;padding:0 5px}
 </style>
 </head>
 <body>
