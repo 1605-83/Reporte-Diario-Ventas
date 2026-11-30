@@ -249,11 +249,13 @@ $('abrir').addEventListener('click',()=>{ ORDV.forEach(v=>abiertos.add(String(v)
 $('cerrar').addEventListener('click',()=>{ abiertos.clear(); dibujar(); });
 (async function(){
   try{
-    HOY=new Date(Date.now()-3*3600e3).toISOString().slice(0,10); ponerMes(MES_INI);
-    // meses: los que tienen ventas en el repositorio, mas diciembre 2026
+    HOY=new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+    // abre en el mes en curso (30/11/2026: abria en diciembre antes de que empiece y no se veia nada); desde el 01/12 es diciembre
+    const INI=HOY.slice(0,7); ponerMes(INI);
+    // meses: los que tienen ventas en el repositorio, mas diciembre 2026 y el mes en curso
     { const arch=((await (await fetch(RAW+'archivos.json?t='+Date.now(),{cache:'no-store'})).json()).archivos||[]);
-      const ms=new Set([MES_INI]); for(const p of arch){ const mm=p.match(/ventas-(\d{4}-\d{2})-/); if(mm) ms.add(mm[1]); }
-      $('fMes').innerHTML=[...ms].sort().reverse().map(ym=>`<option value="${ym}"${ym===MES_INI?' selected':''}>${nomMes(ym)[0].toUpperCase()+nomMes(ym).slice(1)}</option>`).join(''); }
+      const ms=new Set([MES_INI,INI]); for(const p of arch){ const mm=p.match(/ventas-(\d{4}-\d{2})-/); if(mm) ms.add(mm[1]); }
+      $('fMes').innerHTML=[...ms].sort().reverse().map(ym=>`<option value="${ym}"${ym===INI?' selected':''}>${nomMes(ym)[0].toUpperCase()+nomMes(ym).slice(1)}</option>`).join(''); }
     $('fMes').addEventListener('change',async()=>{ ponerMes($('fMes').value); $('vivoTx').textContent='Bajando ventas…'; await enVivo(); });
     $('fProv').addEventListener('click',async e=>{ const bt=e.target.closest('button[data-mk]'); if(!bt||bt.dataset.mk===MK) return; MK=bt.dataset.mk; $('fProv').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===bt)); document.documentElement.style.setProperty('--marca',MK==='C'?'#0F7B3F':'#0B5CAD'); PN=MK==='C'?'Clorox':'Softys'; $('tProv').textContent=PN; ponerMes(YM); $('vivoTx').textContent='Bajando ventas…'; await enVivo(); });
     { let t=new Date(HOY+'T12:00:00Z'); do{ t.setUTCDate(t.getUTCDate()+1); }while([0,6].includes(t.getUTCDay())); MANANA=LETRA[t.getUTCDay()]; }
