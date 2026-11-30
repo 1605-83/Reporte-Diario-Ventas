@@ -167,7 +167,7 @@ function dibujar(){
 }
 function marcaVivo(){
   const vivo= YM===HOY.slice(0,7) && vivoCorte, ok=!!(corteMes||vivo); $('vivo').classList.toggle('off',!ok);
-  $('vivoTx').textContent= vivo? 'Ventas + pedidos de hoy al '+vivoCorte.slice(11) : corteMes? 'Ventas al '+corteMes : 'Sin datos del mes';
+  $('vivoTx').textContent= vivo? 'Ventas + pedidos de hoy al '+vivoCorte.slice(11) : corteMes? (YM<HOY.slice(0,7)? 'Mes cerrado · '+nomMes(YM) : 'Ventas al '+corteMes) : 'Sin datos del mes';
   $('pie').innerHTML=`Compró = al menos 1 unidad neta de la empresa (las notas de crédito restan) facturada en ${nomMes(YM)} a nombre del vendedor, sobre los clientes activos de su cartera en Gescom (la cartera es la de hoy, también para los meses anteriores). `
     +`Ventas al ${corteMes||'—'}${vivo?' + pedidos cargados hoy hasta las '+vivoCorte.slice(11):''}. En la lista de cada vendedor, primero los que sí compraron la empresa en ${mesSolo(ANT_YM)} (los más fáciles de recuperar), con sus unidades.`;
 }
