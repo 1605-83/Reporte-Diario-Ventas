@@ -317,7 +317,7 @@ function procesar(txt, nombre, ymPedido, dia, rango){
   let dH=0; const nd=new Date(y,mo,0).getDate();
   for(let d=1;d<=nd;d++){ const wd=new Date(y,mo-1,d).getDay(), iso=ym+'-'+String(d).padStart(2,'0'); if(wd>0&&wd<6&&!FERIADOS.has(iso)) dH++; }
   const PER=PERIODO_OBJ[ym]||null; if(PER) dH=habiles(PER.d,PER.h);
-  const DH_FIJO={'2026-11':20}; if(DH_FIJO[ym]) dH=DH_FIJO[ym];   // noviembre 2026: 20 dias de venta fijos (pedido de Bruno, 09/11/2026)
+  const DH_FIJO={'2026-11':20,'2026-12':22}; if(DH_FIJO[ym]) dH=DH_FIJO[ym];   // noviembre 2026: 20 dias de venta fijos (pedido de Bruno, 09/11/2026); diciembre 2026: 22 (pedido de Bruno, 01/12/2026)
   // el objetivo no cambia al elegir un dia o un desde-hasta: siempre es el del mes entero (Bruno, 07/11/2026)
   const hR=rango? habiles(rango.d, rango.h<hoy? rango.h : hoy) : 0;
   const fObj=1;
