@@ -156,7 +156,7 @@ function leer(txt){
 function calcular(){
   const u={}, uh={}, add=(o,k,x)=>{o[k]=(o[k]||0)+x;};
   // solo pedidos cargados desde el inicio del mes (pedido de Bruno, 03/12/2026): lo cargado el 27/11 y facturado el 01/12 es del mes pasado
-  for(const x of MES){ if(x.mk!==MK) continue; const fx=x.f||x.car; if(fx<DESDE || fx>HOY || (x.car||x.f)<DESDE) continue;   // sin fecha de factura = pedido cargado que todavia no se facturo: cuenta por su fecha de carga add(u,x.v+"|"+x.cli,x.u); }
+  for(const x of MES){ if(x.mk!==MK) continue; const fx=x.f||x.car; /* sin fecha de factura = pedido cargado sin facturar: cuenta por su fecha de carga */ if(fx<DESDE || fx>HOY || (x.car||x.f)<DESDE) continue; add(u,x.v+"|"+x.cli,x.u); }
   // pedidos de hoy (robot en vivo): solo los comprobantes que todavia no estan en el CSV del mes
   for(const x of VIVO){ if(x.mk!==MK || NROS.has(x.nro)) continue; add(u,x.v+'|'+x.cli,x.u); add(uh,x.v+'|'+x.cli,x.u); }
   const R={};
