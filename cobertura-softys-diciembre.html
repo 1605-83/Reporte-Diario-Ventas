@@ -155,7 +155,8 @@ function leer(txt){
 // como el Reporte diario: un cliente tiene compra si sus unidades netas de Softys en el periodo suman 1 o mas
 function calcular(){
   const u={}, uh={}, add=(o,k,x)=>{o[k]=(o[k]||0)+x;};
-  for(const x of MES){ if(x.mk!==MK) continue; if(x.f<DESDE || x.f>HOY) continue; add(u,x.v+'|'+x.cli,x.u); }
+  // solo pedidos cargados desde el inicio del mes (pedido de Bruno, 03/12/2026): lo cargado el 27/11 y facturado el 01/12 es del mes pasado
+  for(const x of MES){ if(x.mk!==MK) continue; if(x.f<DESDE || x.f>HOY || (x.car||x.f)<DESDE) continue; add(u,x.v+"|"+x.cli,x.u); }
   // pedidos de hoy (robot en vivo): solo los comprobantes que todavia no estan en el CSV del mes
   for(const x of VIVO){ if(x.mk!==MK || NROS.has(x.nro)) continue; add(u,x.v+'|'+x.cli,x.u); add(uh,x.v+'|'+x.cli,x.u); }
   const R={};
@@ -213,7 +214,7 @@ function dibujar(){
 function marcaVivo(){
   const ok=!!(corteMes||vivoCorte); $('vivo').classList.toggle('off',!ok);
   $('vivoTx').textContent= vivoCorte? 'En vivo · pedidos de hoy al '+vivoCorte.slice(11) : corteMes? 'Ventas al '+corteMes : 'Sin datos del mes';
-  $('pie').innerHTML=`Igual que la cobertura de ${PN} del Reporte diario: clientes con al menos 1 unidad neta de ${PN==='Clorox'?'Grupo Ayudin (Clorox, Ayudin y demás marcas del grupo)':'Softys'} (las notas de crédito restan) facturada del ${dm(DESDE)} a hoy, sobre los clientes activos de la cartera de cada vendedor en Gescom. Faltan = clientes que todavía necesita para llegar al 65% / 70% de su cartera. `
+  $('pie').innerHTML=`Igual que la cobertura de ${PN} del Reporte diario: clientes con al menos 1 unidad neta de ${PN==='Clorox'?'Grupo Ayudin (Clorox, Ayudin y demás marcas del grupo)':'Softys'} (las notas de crédito restan) cargada y facturada del ${dm(DESDE)} a hoy (no cuentan los pedidos del mes anterior facturados este mes), sobre los clientes activos de la cartera de cada vendedor en Gescom. Faltan = clientes que todavía necesita para llegar al 65% / 70% de su cartera. `
     +`Ventas del mes al ${corteMes||'—'}${vivoCorte?' + pedidos cargados hoy hasta las '+vivoCorte.slice(11):''}. Se actualiza solo cada 2 minutos. En la lista de cada vendedor, en amarillo los que compraron ${PN} el mes anterior (los más fáciles de recuperar) y en rojo el día de visita de mañana.`;
 }
 async function bajarMes(){
