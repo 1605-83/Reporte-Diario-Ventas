@@ -565,7 +565,8 @@ function arrancar(txt,nombre,ym,dia,rango){
       return `<option value="${d}">${d===hoyDmy?'Hoy · ':''}${ds} ${dd}/${mm}</option>`; }).join('');
     $('fDia').value=D.dia;
     let st={}; try{ st=JSON.parse(localStorage.getItem(STORE)||'{}')[diasKey()]||{}; }catch(e){}
-    { const f=diasDef(); $('dT').value=st.dT||f.dT; $('dH').value=st.dH||f.dH; }
+    // dias transcurridos: siempre automaticos, avanzan solos con cada dia de venta (pedido de Bruno, 03/12/2026); solo se recuerdan los habiles
+    { const f=diasDef(); $('dT').value=f.dT; $('dH').value=st.dH||f.dH; }
     $('hMes').textContent=D.mes; document.title='Reporte diario de ventas LP · ELB, '+D.mes;
     $('hAct').textContent= SOLO_FACTURADO? `Solo facturado · datos al ${VIVO_CORTE? VIVO_CORTE.slice(11)+' de hoy' : String(D.corte).split(' ')[0]}`
       : VIVO_CORTE? `En vivo · pedidos de hoy al ${VIVO_CORTE.slice(11)} · facturado al ${String(D.corte).split(' ')[0]}`
