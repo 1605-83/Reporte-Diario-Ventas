@@ -91,6 +91,8 @@ function Consultar([datetime]$d1, [datetime]$d2) {
   if ($cfg.nombres) {
     $lista = ($cfg.nombres | ForEach-Object { "'" + $_.Replace("'", "''") + "'" }) -join ','
     $prov = "SELECT codigo FROM proveedores WHERE nombre IN ($lista)"
+    # MOYCO SRL va en OTM desde noviembre 2026 (pedido de Bruno, 07/12/2026); por nombre aproximado porque la base puede escribirlo distinto
+    if ($Repo -eq 'Reporte-Diario-Ventas') { $prov += " OR UPPER(nombre) LIKE 'MOYCO%'" }
   } else { $prov = ($cfg.proveedores | ForEach-Object { "'$_'" }) -join ',' }
   $a1 = $d1.ToString('yyyy-MM-dd'); $a2 = $d2.ToString('yyyy-MM-dd')
   $FCOMP = "(CASE WHEN v.tipo IN ('DEV-RE','DEB') THEN v.fecha ELSE COALESCE(NULLIF(v.entrega,''), v.fecha) END)"
