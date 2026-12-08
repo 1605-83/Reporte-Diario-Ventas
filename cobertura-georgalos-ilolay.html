@@ -125,7 +125,7 @@ function ponerMes(ym){ YM=ym; DESDE=PERIODO[YM]||YM+'-01'; const fin=CIERRE[YM]|
 // pedidos que cuentan para el mes: cargados desde el dia siguiente al cierre del mes anterior (pedido de Bruno, 03/12/2026: el lunes 30/11 ya es diciembre, el viernes 27/11 no)
 const CARGA_DESDE={'2026-12':'2026-11-28'};
 const CIERRE={'2026-11':'2026-11-27','2026-12':'2026-12-31'};
-const FERIADOS=new Set(['2026-11-23','2026-12-08','2026-12-25']);
+const FERIADOS=new Set(['2026-11-23','2026-12-25']);
 let DIAS_REST=1;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

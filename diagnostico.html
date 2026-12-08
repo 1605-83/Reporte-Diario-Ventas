@@ -72,7 +72,7 @@ footer{margin-top:16px;font-size:.78rem;color:var(--ink2);text-align:center;line
 const RAW='https://raw.githubusercontent.com/1605-83/Reporte-Diario-Ventas/main/';
 const STOCK='https://raw.githubusercontent.com/1605-83/Lista-Precios-Octubre-2026/main/stock-unidades.json';
 const EXCLUIR_V=new Set([76,50,38]);   // vendedores que no van en el diagnostico (pedido de Bruno, 29/10/2026)
-const FERIADOS=new Set(['2026-11-23','2026-12-08','2026-12-25']);   // para contar los dias habiles que faltan
+const FERIADOS=new Set(['2026-11-23','2026-12-25']);   // para contar los dias habiles que faltan
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

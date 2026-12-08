@@ -90,7 +90,7 @@ const PERIODO={'2026-11':'2026-11-03'};
 // cuantos clientes por dia le faltan desde hoy hasta el cierre (pedido de Bruno, 18/11/2026: hasta el 27/11).
 // Cuenta hoy y los dias habiles que quedan (sin feriados)
 const CIERRE={'2026-11':'2026-11-27'};
-const FERIADOS=new Set(['2026-11-23','2026-12-08','2026-12-25']);
+const FERIADOS=new Set(['2026-11-23','2026-12-25']);
 let DIAS_REST=1;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
