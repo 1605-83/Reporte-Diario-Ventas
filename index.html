@@ -218,7 +218,8 @@ const GRUPO = {}; Object.entries(CFG.nomenclador).forEach(([g,ps])=>ps.forEach(p
 // L3N S.A. (LAS TRES NIÑAS) va en OTM (pedido de Bruno, 21/10/2026). Se suma aca y no en CFG.nomenclador porque el
 // concurso lee ese nomenclador y sus reglas no cambian
 // MOYCO SRL tambien va en OTM (pedido de Bruno, 07/12/2026: noviembre y diciembre)
-for(const p of ['L3N S.A.','LAGO PUELO','MOYCO SRL']){ GRUPO[p]='OTM'; CFG.nomenclador.OTM.push(p); }   // y todo lo de LAGO PUELO (pedido de Bruno)
+// PUROSOL (Pehuenia) tambien va en OTM (pedido de Bruno, 29/12/2026)
+for(const p of ['L3N S.A.','LAGO PUELO','MOYCO SRL','PUROSOL']){ GRUPO[p]='OTM'; CFG.nomenclador.OTM.push(p); }   // y todo lo de LAGO PUELO (pedido de Bruno)
 const grupoDe=p=>GRUPO[(p||'').trim().toUpperCase()]||null;
 
 function parseCSV(t){
